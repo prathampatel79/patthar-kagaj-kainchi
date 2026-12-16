@@ -1,3 +1,6 @@
+const cors = require('cors');
+
+
 function pickComputerMove() {
     const randomNumber = Math.random()
     let computerMove
@@ -46,6 +49,7 @@ const express = require('express');
 
 const app = express();
 app.use(express.json());
+app.use(cors());
 
 app.get('/', (req, res) => {
     res.send('Rock Paper Scissors Backend is running!');

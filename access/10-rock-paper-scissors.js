@@ -16,55 +16,51 @@ let score = JSON.parse(localStorage.getItem('score')) || {
       }
       */
 
-      function playGame(playerMove) {
-        const computerMove = pickComputerMove();
+      async function playGame(playerMove) {
+        const response = await fetch('http://localhost:3000/play',{
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            playerMove: playerMove
+          })
+        });
 
-        let result = '';
+        const data = await response.json();
 
-        if (playerMove === 'scissors') {
-          if (computerMove === 'rock') {
-            result = 'You lose.';
-          } else if (computerMove === 'paper') {
-            result = 'You win.';
-          } else if (computerMove === 'scissors') {
-            result = 'Tie.';
-          }
+        const computerMove = data.computerMove
 
-        } else if (playerMove === 'paper') {
-          if (computerMove === 'rock') {
-            result = 'You win.';
-          } else if (computerMove === 'paper') {
-            result = 'Tie.';
-          } else if (computerMove === 'scissors') {
-            result = 'You lose.';
-          }
-          
-        } else if (playerMove === 'rock') {
-          if (computerMove === 'rock') {
-            result = 'Tie.';
-          } else if (computerMove === 'paper') {
-            result = 'You lose.';
-          } else if (computerMove === 'scissors') {
-            result = 'You win.';
-          }
+        let result
+
+        if (data.result === 'win') {
+          result = 'You win.'
+        }
+        else if (data.result === 'lose') {
+          result = 'You lose.'
+        }
+        else {
+          result = 'Tie.'
         }
 
+        //update score
         if (result === 'You win.') {
-          score.wins += 1;
+            score.wins += 1;
         } else if (result === 'You lose.') {
-          score.losses += 1;
+            score.losses += 1;
         } else if (result === 'Tie.') {
-          score.ties += 1;
+            score.ties += 1;
         }
 
-        localStorage.setItem('score', JSON.stringify(score));
-
+        //save updated score
+        localStorage.setItem('score',JSON.stringify(score));
+        //update UI
         updateScoreElement();
-
+      
         document.querySelector('.js-result').innerHTML = result;
 
         document.querySelector('.js-moves').innerHTML = `you
-        <img  src="access/${playerMove}-emoji.png" alt="image not working">
+        <img src="access/${playerMove}-emoji.png" alt="image not working">
         <img src="access/${computerMove}-emoji.png" alt="image not working">
         computer`;
       }
