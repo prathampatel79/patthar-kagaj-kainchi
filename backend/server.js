@@ -1,3 +1,25 @@
+const bcrypt = require('bcrypt');
+
+require('dotenv').config()
+
+const { Pool } = require('pg');
+
+const pool = new Pool({
+    user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
+    password: process.env.DB_PASSWORD,
+    port: process.env.DB_PORT
+});
+
+pool.query('SELECT NOW()', (err, result) => {
+    if (err) {
+        console.error('Database connection failed:', err);
+    } else {
+        console.log('Database connected:', result.rows[0]);
+    }
+});
+
 const cors = require('cors');
 
 
@@ -77,6 +99,43 @@ app.post('/play', (req, res) => {
         computerMove: computerMove,
         result: result
     });
+});
+
+app.get('/test-db', async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM users');
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database query failed' });
+    }
+});
+
+app.post('/register', async (req, res) => {
+    try {
+        // const username = req.body.username;
+        // const password = req.body.password;
+        //destructuring...
+        const { username, password } = req.body;
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const result = await pool.query(`insert into users (username, password_hash)
+            values ($1, $2)
+            returning id, username;`,
+            [username, passwordHash]
+        );    
+
+        res.status(201).json({
+            message: 'User registered successfully',
+            user: result.rows[0]
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: 'Registration failed'
+        });
+    }
 });
 
 app.listen(3000, () => {
