@@ -118,12 +118,33 @@ app.post('/register', async (req, res) => {
         //destructuring...
         const { username, password } = req.body;
 
+        if (
+            typeof username !== 'string' ||
+            typeof password !== 'string'
+        ) {
+            return res.status(400).json({
+                message: 'Username and password must be text'
+            });
+        }
+
+
+        //Remove whitespaces
+        const cleanUsername = username.trim()
+
+
+        //checking for empty username/password
+        if (cleanUsername === '' || password.trim() === '') {
+            return res.status(400).json({
+                message: 'Username and password cannot be empty'
+            });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         const result = await pool.query(`insert into users (username, password_hash)
             values ($1, $2)
             returning id, username;`,
-            [username, passwordHash]
+            [cleanUsername, passwordHash]
         );    
 
         res.status(201).json({
@@ -131,6 +152,13 @@ app.post('/register', async (req, res) => {
             user: result.rows[0]
         });
     } catch (error) {
+
+        if (error.code === '23505') {
+            return res.status(409).json({
+                message: 'Username already exists'
+            });
+        }
+
         console.error(error);
         res.status(500).json({
             message: 'Registration failed'
