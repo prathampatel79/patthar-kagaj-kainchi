@@ -2,6 +2,8 @@ const bcrypt = require('bcrypt');
 
 require('dotenv').config()
 
+const session = require('express-session');
+
 const { Pool } = require('pg');
 
 const pool = new Pool({
@@ -72,6 +74,19 @@ const express = require('express');
 const app = express();
 app.use(express.json());
 app.use(cors());
+
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        maxAge: 1000 * 60 * 60
+    }
+}));
+
 
 app.get('/', (req, res) => {
     res.send('Rock Paper Scissors Backend is running!');
@@ -164,6 +179,103 @@ app.post('/register', async (req, res) => {
             message: 'Registration failed'
         });
     }
+});
+
+
+app.post('/login', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        if (
+            typeof username !== 'string' ||
+            typeof password !== 'string'
+        ) {
+            return res.status(400).json({
+                message: 'Username and password should be text'
+            });
+        }
+
+        const cleanUsername = username.trim();
+
+        if (cleanUsername === '' || password.trim() === '') {
+            return res.status(400).json({
+                message: 'Username and password cannot be empty'
+            });
+        }
+
+        const result = await pool.query(`
+            SELECT id, password_hash, username
+            FROM users
+            WHERE username = $1;
+        `, [cleanUsername]);
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                message: 'Invalid username or password'
+            });
+        }
+
+        const storedHash = result.rows[0].password_hash;
+
+        const passwordMatches = await bcrypt.compare(
+            password,
+            storedHash
+        );
+
+        if (!passwordMatches) {
+            return res.status(401).json({
+                message: 'Invalid username or password'
+            });
+        }
+
+        req.session.userId = result.rows[0].id;
+
+        res.status(200).json({
+            message: 'Login successful',
+            user: {
+                id: result.rows[0].id,
+                username: result.rows[0].username
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Login failed'
+        });
+    }
+});
+
+
+app.get('/profile', (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({
+            message: 'Not logged in'
+        });
+    }
+
+    res.status(200).json({
+        message: 'You are logged in',
+        userId: req.session.userId
+    });
+});
+
+
+app.post('/logout', (req, res) => {
+    req.session.destroy((err) => {
+        if (err) {
+            return res.status(500).json({
+                message: 'error occured while logging out'
+            });
+        }
+
+        res.clearCookie('connect.sid');
+
+        res.status(200).json({
+            message: 'Logged out successfully.'
+        });
+    })
 });
 
 app.listen(3000, () => {
