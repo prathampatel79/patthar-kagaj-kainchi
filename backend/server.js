@@ -1,11 +1,34 @@
+
+require('dotenv').config();
+
+const express = require('express');
 const bcrypt = require('bcrypt');
-
-require('dotenv').config()
-
 const session = require('express-session');
-
+const cors = require('cors');
 const { Pool } = require('pg');
 
+const app = express();
+
+// Middleware
+app.use(express.json());
+
+app.use(cors({
+    origin: 'http://localhost:5500',
+    credentials: true
+}));
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        maxAge: 1000 * 60 * 60
+    }
+}));
+
+// PostgreSQL connection
 const pool = new Pool({
     user: process.env.DB_USER,
     host: process.env.DB_HOST,
@@ -22,91 +45,65 @@ pool.query('SELECT NOW()', (err, result) => {
     }
 });
 
-const cors = require('cors');
-
-
+// Game functions
 function pickComputerMove() {
-    const randomNumber = Math.random()
-    let computerMove
+    const randomNumber = Math.random();
 
-    if (randomNumber < 1/3) {
-        computerMove = 'rock'
-    }
-    else if (randomNumber <= 2/3) {
-        computerMove = 'paper'
-    }
-    else {
-        computerMove = 'scissors'
+    let computerMove;
+
+    if (randomNumber < 1 / 3) {
+        computerMove = 'rock';
+    } else if (randomNumber <= 2 / 3) {
+        computerMove = 'paper';
+    } else {
+        computerMove = 'scissors';
     }
 
     return computerMove;
 }
 
-
 function getResult(playerMove, computerMove) {
     let result = '';
+
     if (playerMove === 'rock' && computerMove === 'paper') {
-        result = 'lose'
+        result = 'lose';
+    } else if (playerMove === 'rock' && computerMove === 'scissors') {
+        result = 'win';
+    } else if (playerMove === 'paper' && computerMove === 'rock') {
+        result = 'win';
+    } else if (playerMove === 'paper' && computerMove === 'scissors') {
+        result = 'lose';
+    } else if (playerMove === 'scissors' && computerMove === 'paper') {
+        result = 'win';
+    } else if (playerMove === 'scissors' && computerMove === 'rock') {
+        result = 'lose';
+    } else {
+        result = 'tie';
     }
-    else if (playerMove === 'rock' && computerMove === 'scissors') {
-        result = 'win'
-    }
-    else if (playerMove === 'paper' && computerMove === 'rock') {
-        result = 'win'
-    }
-    else if (playerMove === 'paper' && computerMove === 'scissors') {
-        result = 'lose'
-    }
-    else if (playerMove === 'scissors' && computerMove === 'paper') {
-        result = 'win'
-    }
-    else if (playerMove === 'scissors' && computerMove === 'rock') {
-        result = 'lose'
-    }
-    else {
-        result = 'tie'
-    }
+
     return result;
 }
 
-const express = require('express');
-
-const app = express();
-app.use(express.json());
-app.use(cors());
-
-
-app.use(session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: false,
-        maxAge: 1000 * 60 * 60
-    }
-}));
-
-
+// Home route
 app.get('/', (req, res) => {
     res.send('Rock Paper Scissors Backend is running!');
 });
 
-
+// Play route
 app.post('/play', (req, res) => {
     const playerMove = req.body.playerMove;
 
-
-    if (playerMove !== 'rock' &&
+    if (
+        playerMove !== 'rock' &&
         playerMove !== 'paper' &&
-        playerMove !== 'scissors') {
+        playerMove !== 'scissors'
+    ) {
         return res.status(400).json({
             message: 'Invalid move'
         });
     }
 
     const computerMove = pickComputerMove();
-
     const result = getResult(playerMove, computerMove);
 
     res.json({
@@ -116,21 +113,25 @@ app.post('/play', (req, res) => {
     });
 });
 
+// Test database route
 app.get('/test-db', async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM users');
+
         res.json(result.rows);
+
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: 'Database query failed' });
+
+        res.status(500).json({
+            message: 'Database query failed'
+        });
     }
 });
 
+// Registration route
 app.post('/register', async (req, res) => {
     try {
-        // const username = req.body.username;
-        // const password = req.body.password;
-        //destructuring...
         const { username, password } = req.body;
 
         if (
@@ -142,12 +143,8 @@ app.post('/register', async (req, res) => {
             });
         }
 
+        const cleanUsername = username.trim();
 
-        //Remove whitespaces
-        const cleanUsername = username.trim()
-
-
-        //checking for empty username/password
         if (cleanUsername === '' || password.trim() === '') {
             return res.status(400).json({
                 message: 'Username and password cannot be empty'
@@ -156,18 +153,19 @@ app.post('/register', async (req, res) => {
 
         const passwordHash = await bcrypt.hash(password, 10);
 
-        const result = await pool.query(`insert into users (username, password_hash)
-            values ($1, $2)
-            returning id, username;`,
+        const result = await pool.query(
+            `INSERT INTO users (username, password_hash)
+             VALUES ($1, $2)
+             RETURNING id, username`,
             [cleanUsername, passwordHash]
-        );    
+        );
 
         res.status(201).json({
             message: 'User registered successfully',
             user: result.rows[0]
         });
-    } catch (error) {
 
+    } catch (error) {
         if (error.code === '23505') {
             return res.status(409).json({
                 message: 'Username already exists'
@@ -175,13 +173,14 @@ app.post('/register', async (req, res) => {
         }
 
         console.error(error);
+
         res.status(500).json({
             message: 'Registration failed'
         });
     }
 });
 
-
+// Login route
 app.post('/login', async (req, res) => {
     try {
         const { username, password } = req.body;
@@ -203,11 +202,12 @@ app.post('/login', async (req, res) => {
             });
         }
 
-        const result = await pool.query(`
-            SELECT id, password_hash, username
-            FROM users
-            WHERE username = $1;
-        `, [cleanUsername]);
+        const result = await pool.query(
+            `SELECT id, password_hash, username
+             FROM users
+             WHERE username = $1`,
+            [cleanUsername]
+        );
 
         if (result.rows.length === 0) {
             return res.status(401).json({
@@ -247,39 +247,58 @@ app.post('/login', async (req, res) => {
     }
 });
 
-
-app.get('/profile', (req, res) => {
+// Profile route
+app.get('/profile', async (req, res) => {
     if (!req.session.userId) {
         return res.status(401).json({
             message: 'Not logged in'
         });
     }
 
-    res.status(200).json({
-        message: 'You are logged in',
-        userId: req.session.userId
-    });
+    try {
+        const result = await pool.query(
+            'SELECT id, username FROM users WHERE id = $1',
+            [req.session.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                message: 'User not found'
+            });
+        }
+
+        res.json({
+            message: 'You are logged in',
+            user: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Could not fetch profile'
+        });
+    }
 });
 
-
+// Logout route
 app.post('/logout', (req, res) => {
-    req.session.destroy((err) => {
-        if (err) {
+    req.session.destroy((error) => {
+        if (error) {
             return res.status(500).json({
-                message: 'error occured while logging out'
+                message: 'Logout failed'
             });
         }
 
         res.clearCookie('connect.sid');
 
-        res.status(200).json({
-            message: 'Logged out successfully.'
+        res.json({
+            message: 'Logged out successfully'
         });
-    })
+    });
 });
 
+// Start server
 app.listen(3000, () => {
     console.log('Server running on port 3000');
 });
-
-
