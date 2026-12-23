@@ -36,6 +36,7 @@ const pool = new Pool({
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT
 });
+//for transcations
 
 pool.query('SELECT NOW()', (err, result) => {
     if (err) {
@@ -131,6 +132,9 @@ app.get('/test-db', async (req, res) => {
 
 // Registration route
 app.post('/register', async (req, res) => {
+
+    let client = null;
+    
     try {
         const { username, password } = req.body;
 
@@ -153,12 +157,24 @@ app.post('/register', async (req, res) => {
 
         const passwordHash = await bcrypt.hash(password, 10);
 
-        const result = await pool.query(
+        client = await pool.connect();
+        await client.query('BEGIN');
+
+        const result = await client.query(
             `INSERT INTO users (username, password_hash)
              VALUES ($1, $2)
              RETURNING id, username`,
             [cleanUsername, passwordHash]
         );
+
+        await client.query(
+            `INSERT INTO scores (user_id)
+            VALUES ($1)`,
+            [result.rows[0].id]
+        );
+
+        await client.query('COMMIT');
+
 
         res.status(201).json({
             message: 'User registered successfully',
@@ -166,6 +182,9 @@ app.post('/register', async (req, res) => {
         });
 
     } catch (error) {
+        if (client) {
+            await client.query('ROLLBACK');
+        }
         if (error.code === '23505') {
             return res.status(409).json({
                 message: 'Username already exists'
@@ -177,6 +196,11 @@ app.post('/register', async (req, res) => {
         res.status(500).json({
             message: 'Registration failed'
         });
+    }
+    finally {
+        if (client) {
+            client.release();
+        }
     }
 });
 
