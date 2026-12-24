@@ -103,51 +103,59 @@ app.post('/play', async (req, res) => {
         });
     }
 
-    const userId = req.session.userId;
+    try {
+        const userId = req.session.userId;
 
-    const computerMove = pickComputerMove();
-    const result = getResult(playerMove, computerMove);
+        const computerMove = pickComputerMove();
+        const result = getResult(playerMove, computerMove);
 
-    if (userId && result === 'win') {
-        await pool.query(`
-            UPDATE scores
-            SET wins = wins + 1
-            WHERE user_id = $1
-        `, [userId]);
-    } else if(userId && result === 'lose') {
-        await pool.query(`
-            UPDATE scores
-            SET losses = losses + 1
-            WHERE user_id = $1    
-        `, [userId]);
-    } else if(userId && result === 'tie') {
-        await pool.query(`
-            UPDATE scores
-            SET ties = ties + 1
-            WHERE user_id = $1    
-        `, [userId]);
-    }
-
-    let score = null;
-
-    if (userId) {
-        const scoreResult = await pool.query(`
-            SELECT wins, losses, ties
-            FROM scores WHERE
-            user_id = $1
+        if (userId && result === 'win') {
+            await pool.query(`
+                UPDATE scores
+                SET wins = wins + 1
+                WHERE user_id = $1
             `, [userId]);
-    
-            score = scoreResult.rows[0];
-        } 
+        } else if(userId && result === 'lose') {
+            await pool.query(`
+                UPDATE scores
+                SET losses = losses + 1
+                WHERE user_id = $1    
+            `, [userId]);
+        } else if(userId && result === 'tie') {
+            await pool.query(`
+                UPDATE scores
+                SET ties = ties + 1
+                WHERE user_id = $1    
+            `, [userId]);
+        }
 
-    
+        let score = null;
 
-    res.json({
-        playerMove: playerMove,
-        computerMove: computerMove,
-        result: result,
-        score: score
-    });
+        if (userId) {
+            const scoreResult = await pool.query(`
+                SELECT wins, losses, ties
+                FROM scores WHERE
+                user_id = $1
+                `, [userId]);
+        
+                score = scoreResult.rows[0];
+            } 
+
+        
+
+        res.json({
+            playerMove: playerMove,
+            computerMove: computerMove,
+            result: result,
+            score: score
+        });
+    } catch (error) {
+        console.error('Error while playing game:', error);
+
+        res.status(500).json({
+            message: 'Someting went wrong while playing the game.'
+        });
+    }
 });
 
 // Test database route
