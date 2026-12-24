@@ -36,7 +36,6 @@ const pool = new Pool({
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT
 });
-//for transcations
 
 pool.query('SELECT NOW()', (err, result) => {
     if (err) {
@@ -91,7 +90,7 @@ app.get('/', (req, res) => {
 });
 
 // Play route
-app.post('/play', (req, res) => {
+app.post('/play', async (req, res) => {
     const playerMove = req.body.playerMove;
 
     if (
@@ -104,13 +103,50 @@ app.post('/play', (req, res) => {
         });
     }
 
+    const userId = req.session.userId;
+
     const computerMove = pickComputerMove();
     const result = getResult(playerMove, computerMove);
+
+    if (userId && result === 'win') {
+        await pool.query(`
+            UPDATE scores
+            SET wins = wins + 1
+            WHERE user_id = $1
+        `, [userId]);
+    } else if(userId && result === 'lose') {
+        await pool.query(`
+            UPDATE scores
+            SET losses = losses + 1
+            WHERE user_id = $1    
+        `, [userId]);
+    } else if(userId && result === 'tie') {
+        await pool.query(`
+            UPDATE scores
+            SET ties = ties + 1
+            WHERE user_id = $1    
+        `, [userId]);
+    }
+
+    let score = null;
+
+    if (userId) {
+        const scoreResult = await pool.query(`
+            SELECT wins, losses, ties
+            FROM scores WHERE
+            user_id = $1
+            `, [userId]);
+    
+            score = scoreResult.rows[0];
+        } 
+
+    
 
     res.json({
         playerMove: playerMove,
         computerMove: computerMove,
-        result: result
+        result: result,
+        score: score
     });
 });
 
@@ -285,6 +321,11 @@ app.get('/profile', async (req, res) => {
             [req.session.userId]
         );
 
+        const scoreResult = await pool.query(
+            'SELECT wins, losses, ties FROM scores WHERE user_id = $1',
+            [req.session.userId]
+        );
+
         if (result.rows.length === 0) {
             return res.status(401).json({
                 message: 'User not found'
@@ -293,7 +334,8 @@ app.get('/profile', async (req, res) => {
 
         res.json({
             message: 'You are logged in',
-            user: result.rows[0]
+            user: result.rows[0],
+            score: scoreResult.rows[0]
         });
 
     } catch (error) {
