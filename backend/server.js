@@ -202,11 +202,6 @@ app.post('/register', async (req, res) => {
             [cleanUsername, passwordHash]
         );
 
-        await client.query(
-            `INSERT INTO scores (user_id)
-            VALUES ($1)`,
-            [result.rows[0].id]
-        );
 
         await client.query('COMMIT');
 
