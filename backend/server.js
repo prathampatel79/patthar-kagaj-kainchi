@@ -109,24 +109,15 @@ app.post('/play', async (req, res) => {
         const computerMove = pickComputerMove();
         const result = getResult(playerMove, computerMove);
 
-        if (userId && result === 'win') {
+        if (userId) {
             await pool.query(`
                 UPDATE scores
-                SET wins = wins + 1
+                SET
+                    wins = wins + CASE WHEN $2 = 'win' THEN 1 ELSE 0 END,
+                    losses = losses + CASE WHEN $2 = 'lose' THEN 1 ELSE 0 END,
+                    ties = ties + CASE WHEN $2 = 'tie' THEN 1 ELSE 0 END
                 WHERE user_id = $1
-            `, [userId]);
-        } else if(userId && result === 'lose') {
-            await pool.query(`
-                UPDATE scores
-                SET losses = losses + 1
-                WHERE user_id = $1    
-            `, [userId]);
-        } else if(userId && result === 'tie') {
-            await pool.query(`
-                UPDATE scores
-                SET ties = ties + 1
-                WHERE user_id = $1    
-            `, [userId]);
+            `, [userId, result]);
         }
 
         let score = null;
