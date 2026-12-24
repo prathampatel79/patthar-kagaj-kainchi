@@ -4,7 +4,6 @@
     <title>Rock Paper Scissors</title>
    <link rel="stylesheet"
    href="access/10-rock-paper-scissors.css">
-   </link>
   </head>
   <body>
     <div class="auth-container">
@@ -48,34 +47,41 @@
         <button type="submit">Login</button>
     </form>
 
-    
-    <p id="logout-message"></p>
-
     <p id="login-message"></p>
 
     <p id="auth-message"></p>
     </div>
 
+    <p id="logout-message"></p>
+
     <p id="user-info"></p>
     <button id="logout-button" type="button">Logout</button>
 
-    <p class="title">Rock Paper Scissors</p>
-    <button onclick="
-      playGame('rock');
-    "class="move-button"><img  src="access/rock-emoji.png" alt="image tapak gaya "></button>
 
-    <button onclick="
-      playGame('paper');
-      "
-      class="move-button">
-        <img src="access/paper-emoji.png"></button>
+    <main class="game-container">
+      <p class="title">Rock Paper Scissors</p>
 
-    <button onclick="
-      playGame('scissors');" 
-    class="move-button"><img src="access/scissors-emoji.png"></button>
+      <div class="moves-container">
+        <button onclick="
+          playGame('rock');
+          "class="move-button"><img  src="access/rock-emoji.png" alt="rock  image">
+        </button>
 
-    <p class="js-result result" ></p>
-    <p class="js-moves">
+        <button onclick="
+          playGame('paper');
+          "class="move-button">
+          <img src="access/paper-emoji.png" alt="paper image">
+        </button>
+
+        <button onclick="
+          playGame('scissors');" 
+          class="move-button"><img src="access/scissors-emoji.png" alt="scissors image">
+        </button>
+      </div>
+    
+
+    <p class="js-result result"></p>
+    <p class="js-moves moves">
         
     </p>
     <p class="js-score score"></p>
@@ -88,6 +94,8 @@
       updateScoreElement();
     " class="reset-score">Reset Score</button>
 
+    </main>
+    
     <script src="access/10-rock-paper-scissors.js">
     
     </script>

@@ -115,12 +115,12 @@ loginForm.addEventListener('submit', async (event) => {
     const loginMessage = document.querySelector('#login-message');
 
     if (response.ok) {
-      loginMessage.style.color = 'green';
+      loginMessage.className = 'success-message';
       loginMessage.textContent = data.message;
       loginForm.reset();
     }
     else {
-      loginMessage.style.color = 'red';
+      loginMessage.className = 'error-message';
       loginMessage.textContent = data.message;
     }
 
@@ -146,11 +146,15 @@ logoutButton.addEventListener('click', async () => {
     const logoutMessage = document.querySelector('#logout-message');
 
     if (response.ok) {
-      logoutMessage.style.color = 'green';
-      logoutMessage.textContent = data.message;
+        logoutMessage.className = 'success-message';
+        logoutMessage.textContent = data.message;
+
+        const loginMessage = document.querySelector('#login-message');
+        loginMessage.textContent = '';
+        loginMessage.className = '';
     } else {
-      logoutMessage.style.color = 'red';
-      logoutMessage.textContent = data.message;
+        logoutMessage.className = 'error-message';
+        logoutMessage.textContent = data.message;
     }
 
     await checkLoginStatus();
@@ -175,7 +179,8 @@ async function checkLoginStatus() {
 
         if (response.ok) {
           logoutButton.style.display = 'block';
-          userInfo.textContent = `Logged in as ${data.user.username}`;
+          userInfo.className = 'success-message';
+          userInfo.textContent = `${data.message} — ${data.user.username}`;
           authContainer.style.display = 'none';
           updateScoreElement(data.score);
         } else {
