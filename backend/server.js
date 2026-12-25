@@ -358,6 +358,42 @@ app.post('/logout', (req, res) => {
     });
 });
 
+
+app.post('/reset-score', async (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({
+            message: 'Please log in to reset your score'
+        });
+    }
+
+    try {
+        const result = await pool.query(
+            `UPDATE scores
+             SET wins = 0, losses = 0, ties = 0
+             WHERE user_id = $1
+             RETURNING wins, losses, ties`,
+            [req.session.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Score record not found'
+            });
+        }
+
+        res.json({
+            message: 'Score reset successfully',
+            score: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error('Score reset failed:', error);
+
+        res.status(500).json({
+            message: 'Could not reset score'
+        });
+    }
+});
 // Start server
 app.listen(3000, () => {
     console.log('Server running on port 3000');

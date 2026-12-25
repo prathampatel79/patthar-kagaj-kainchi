@@ -164,6 +164,30 @@ logoutButton.addEventListener('click', async () => {
   }
 });
 
+const resetScoreButton = document.querySelector('#reset-score-button');
+
+resetScoreButton.addEventListener('click', resetScore);
+
+async function resetScore() {
+  try {
+    const response = await fetch('http://localhost:3000/reset-score', {
+      method: 'POST',
+      credentials: 'include'
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      updateScoreElement(data.score);
+    }
+
+    console.log(data.message);
+
+  } catch (error) {
+    console.error('Reset score failed:', error);
+  }
+}
+
 
 async function checkLoginStatus() {
     try {
