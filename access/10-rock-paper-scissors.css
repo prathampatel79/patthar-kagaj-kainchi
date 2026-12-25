@@ -19,7 +19,7 @@ body {
 
 .game-container {
     max-width: 600px;
-    margin: 60px auto;
+    margin: 40px auto;
     padding: 30px;
     text-align: center;
     background-color: var(--bg-secondary);
@@ -76,6 +76,15 @@ body {
     font-size: 18px;
     color: var(--text-secondary);
     margin-bottom: 25px;
+}
+
+
+.moves img {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+    vertical-align: middle;
+    margin: 0 12px;
 }
 
 
@@ -257,7 +266,33 @@ body {
     animation: result-appear 0.25s ease;
 }
 
+.score {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 25px 0;
+    font-size: 17px;
+    font-weight: 600;
+}
 
+.score-item {
+    padding: 10px 16px;
+    border-radius: 8px;
+    background-color: var(--bg-primary);
+}
+
+.wins {
+    color: #22c55e;
+}
+
+.losses {
+    color: #ef4444;
+}
+
+.ties {
+    color: var(--text-secondary);
+}
 
 
 

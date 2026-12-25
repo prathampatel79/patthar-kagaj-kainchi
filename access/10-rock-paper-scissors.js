@@ -58,8 +58,11 @@ function updateScoreElement(score) {
       'Guest scores are not saved.';
       return;
   }
-  document.querySelector('.js-score')
-    .innerHTML = `Wins: ${score.wins}, Losses: ${score.losses}, Ties: ${score.ties}`;
+  document.querySelector('.js-score').innerHTML = `
+    <span class="score-item wins">Wins: ${score.wins}</span>
+    <span class="score-item losses">Losses: ${score.losses}</span>
+    <span class="score-item ties">Ties: ${score.ties}</span>
+  `;
 }
 
 const registerForm = document.getElementById('register-form');
