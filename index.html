@@ -6,50 +6,66 @@
    href="access/10-rock-paper-scissors.css">
   </head>
   <body>
+
     <div class="auth-container">
-    <h2>Create Account</h2>
 
-    <form id="register-form">
-        <input
-            type="text"
-            id="register-username"
-            placeholder="Username"
-            required
-        >
+        <div id="register-section">
+            <h2>Create Account</h2>
 
-        <input
-            type="password"
-            id="register-password"
-            placeholder="Password"
-            required
-        >
+            <form id="register-form">
+                <input
+                    type="text"
+                    id="register-username"
+                    placeholder="Username"
+                    required
+                >
 
-        <button type="submit">Register</button>
-    </form>
+                <input
+                    type="password"
+                    id="register-password"
+                    placeholder="Password"
+                    required
+                >
 
-    <h2>Login</h2>
+                <button type="submit">Register</button>
+            </form>
 
-    <form id="login-form">
-        <input
-            type="text"
-            id="login-username"
-            placeholder="Username"
-            required
-        >
+            <p class="auth-switch">
+                Already have an account?
+                <button type="button" id="show-login">Login</button>
+            </p>
+        </div>
 
-        <input
-            type="password"
-            id="login-password"
-            placeholder="Password"
-            required
-        >
+        <div id="login-section">
+            <h2>Login</h2>
 
-        <button type="submit">Login</button>
-    </form>
+            <form id="login-form">
+                <input
+                    type="text"
+                    id="login-username"
+                    placeholder="Username"
+                    required
+                >
 
-    <p id="login-message"></p>
+                <input
+                    type="password"
+                    id="login-password"
+                    placeholder="Password"
+                    required
+                >
 
-    <p id="auth-message"></p>
+                <button type="submit">Login</button>
+            </form>
+
+            <p class="auth-switch">
+                Don't have an account?
+                <button type="button" id="show-register">Register</button>
+            </p>
+        </div>
+
+        <p id="login-message"></p>
+        <p id="auth-message"></p>
+
     </div>
 
     <p id="logout-message"></p>
@@ -62,21 +78,29 @@
       <p class="title">Rock Paper Scissors</p>
 
       <div class="moves-container">
-        <button onclick="
-          playGame('rock');
-          "class="move-button" data-move="rock">
-          <img  src="access/rock-emoji.png" alt="rock  image">
+        <button
+          onclick="playGame('rock')"
+          class="move-button"
+          data-move="rock"
+          aria-label="Choose rock"
+        >
+          <img src="access/rock-emoji.png" alt="rock image">
         </button>
 
         <button onclick="
-          playGame('paper');
-          "class="move-button" data-move="paper">
+          playGame('paper');"
+          class="move-button"
+          data-move="paper"
+          aria-label="Choose paper"
+        >
           <img src="access/paper-emoji.png" alt="paper image">
         </button>
 
         <button onclick="
           playGame('scissors');" 
-          class="move-button" data-move="scissors">
+          class="move-button" data-move="scissors"
+          aria-label="Choose scissors"
+        >
           <img src="access/scissors-emoji.png" alt="scissors image">
         </button>
       </div>

@@ -184,6 +184,25 @@ logoutButton.addEventListener('click', async () => {
   }
 });
 
+const registerSection = document.querySelector('#register-section');
+const loginSection = document.querySelector('#login-section');
+
+const showLoginButton = document.querySelector('#show-login');
+const showRegisterButton = document.querySelector('#show-register');
+
+// Show Login by default
+registerSection.style.display = 'none';
+
+showLoginButton.addEventListener('click', () => {
+    registerSection.style.display = 'none';
+    loginSection.style.display = 'block';
+});
+
+showRegisterButton.addEventListener('click', () => {
+    loginSection.style.display = 'none';
+    registerSection.style.display = 'block';
+});
+
 const resetScoreButton = document.querySelector('#reset-score-button');
 
 resetScoreButton.addEventListener('click', resetScore);
