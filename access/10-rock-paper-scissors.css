@@ -56,6 +56,7 @@ body {
 .move-button:hover {
     transform: scale(1.08);
     background-color: var(--accent);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
 }
 
 .moves-container {
@@ -227,6 +228,37 @@ body {
 #logout-button:active {
     transform: scale(0.97);
 }
+
+
+.result.win {
+    color: #22c55e;
+}
+
+.result.lose {
+    color: #ef4444;
+}
+
+.result.tie {
+    color: var(--text-secondary);
+}
+
+@keyframes result-appear {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+.result {
+    animation: result-appear 0.25s ease;
+}
+
+
+
 
 
 /*body{

@@ -33,7 +33,14 @@ async function playGame(playerMove) {
 
     updateScoreElement(data.score);
           
-    document.querySelector('.js-result').innerHTML = result;
+    const resultElement = document.querySelector('.js-result');
+
+    resultElement.textContent = result;
+    resultElement.className = `js-result result ${data.result}`;
+
+    resultElement.style.animation = 'none';
+    resultElement.offsetHeight;
+    resultElement.style.animation = '';
 
     document.querySelector('.js-moves').innerHTML = `you
     <img src="access/${playerMove}-emoji.png" alt="image not working">
