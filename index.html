@@ -6,8 +6,8 @@
    href="access/10-rock-paper-scissors.css">
   </head>
   <body>
-
-    <div class="auth-container">
+    <div class="page-container">
+      <div class="auth-container">
 
         <div id="register-section">
             <h2>Create Account</h2>
@@ -66,58 +66,59 @@
         <p id="login-message"></p>
         <p id="auth-message"></p>
 
+      </div>
+
+      <p id="logout-message"></p>
+
+      <p id="user-info"></p>
+      <button id="logout-button" type="button">Logout</button>
+
+      <main class="game-container">
+        <p class="title">Rock Paper Scissors</p>
+
+        <div class="moves-container">
+          <button
+            onclick="playGame('rock')"
+            class="move-button"
+            data-move="rock"
+            aria-label="Choose rock"
+          >
+            <img src="access/rock-emoji.png" alt="">
+          </button>
+
+          <button onclick="
+            playGame('paper');"
+            class="move-button"
+            data-move="paper"
+            aria-label="Choose paper"
+          >
+            <img src="access/paper-emoji.png" alt="">
+          </button>
+
+          <button onclick="
+            playGame('scissors');" 
+            class="move-button" data-move="scissors"
+            aria-label="Choose scissors"
+          >
+            <img src="access/scissors-emoji.png" alt="">
+          </button>
+        </div>
+      
+
+        <p class="js-result result"></p>
+        <p class="js-moves moves">
+            
+        </p>
+        <p class="js-score score"></p>
+
+        <button class="reset-score" id="reset-score-button">
+        Reset Score
+        </button>
+
+      </main>
+
     </div>
 
-    <p id="logout-message"></p>
-
-    <p id="user-info"></p>
-    <button id="logout-button" type="button">Logout</button>
-
-
-    <main class="game-container">
-      <p class="title">Rock Paper Scissors</p>
-
-      <div class="moves-container">
-        <button
-          onclick="playGame('rock')"
-          class="move-button"
-          data-move="rock"
-          aria-label="Choose rock"
-        >
-          <img src="access/rock-emoji.png" alt="rock image">
-        </button>
-
-        <button onclick="
-          playGame('paper');"
-          class="move-button"
-          data-move="paper"
-          aria-label="Choose paper"
-        >
-          <img src="access/paper-emoji.png" alt="paper image">
-        </button>
-
-        <button onclick="
-          playGame('scissors');" 
-          class="move-button" data-move="scissors"
-          aria-label="Choose scissors"
-        >
-          <img src="access/scissors-emoji.png" alt="scissors image">
-        </button>
-      </div>
-    
-
-    <p class="js-result result"></p>
-    <p class="js-moves moves">
-        
-    </p>
-    <p class="js-score score"></p>
-
-    <button class="reset-score" id="reset-score-button">
-    Reset Score
-</button>
-
-    </main>
-    
     <script src="access/10-rock-paper-scissors.js">
     
     </script>
