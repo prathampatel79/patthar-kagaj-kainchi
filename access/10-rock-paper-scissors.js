@@ -17,6 +17,16 @@ async function playGame(playerMove) {
 
     const data = await response.json();
 
+    document.querySelectorAll('.move-button').forEach(button => {
+        button.classList.remove('selected-move');
+    });
+
+    const selectedButton = document.querySelector(
+        `.move-button[data-move="${playerMove}"]`
+    );
+
+    selectedButton.classList.add('selected-move');
+
     const computerMove = data.computerMove
 
     let result

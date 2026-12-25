@@ -294,6 +294,11 @@ body {
     color: var(--text-secondary);
 }
 
+.move-button.selected-move {
+    background-color: var(--accent);
+    box-shadow: 0 0 22px rgba(99, 102, 241, 0.6);
+    border-color: var(--text-primary);
+}
 
 
 /*body{
