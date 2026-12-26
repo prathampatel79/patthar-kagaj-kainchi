@@ -1,6 +1,11 @@
+const API_BASE_URL = window.location.port === '5500'
+    ? 'http://localhost:3000'
+    : '';
+
+
 async function playGame(playerMove) {
   try{
-      const response = await fetch('http://localhost:3000/play',{
+      const response = await fetch(`${API_BASE_URL}/play`,{
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -85,7 +90,7 @@ registerForm.addEventListener('submit', async (event) => {
   const password = document.getElementById('register-password').value;
 
   try {
-    const response = await fetch('http://localhost:3000/register', {
+    const response = await fetch(`${API_BASE_URL}/register`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -121,7 +126,7 @@ loginForm.addEventListener('submit', async (event) => {
   const password = document.querySelector('#login-password').value;
 
   try {
-    const response = await fetch('http://localhost:3000/login', {
+    const response = await fetch(`${API_BASE_URL}/login`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -156,7 +161,7 @@ const logoutButton = document.querySelector('#logout-button');
 
 logoutButton.addEventListener('click', async () => {
   try {
-    const response = await fetch('http://localhost:3000/logout', {
+    const response = await fetch(`${API_BASE_URL}/logout`, {
       method: 'POST',
       credentials: 'include'
     });
@@ -209,7 +214,7 @@ resetScoreButton.addEventListener('click', resetScore);
 
 async function resetScore() {
   try {
-    const response = await fetch('http://localhost:3000/reset-score', {
+    const response = await fetch(`${API_BASE_URL}/reset-score`, {
       method: 'POST',
       credentials: 'include'
     });
@@ -230,7 +235,7 @@ async function resetScore() {
 
 async function checkLoginStatus() {
     try {
-        const response = await fetch('http://localhost:3000/profile', {
+        const response = await fetch(`${API_BASE_URL}/profile`, {
             credentials: 'include'
         });
 

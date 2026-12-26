@@ -1,6 +1,6 @@
-
 require('dotenv').config();
 
+const path = require('path');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
@@ -12,10 +12,21 @@ const app = express();
 // Middleware
 app.use(express.json());
 
-app.use(cors({
-    origin: 'http://localhost:5500',
-    credentials: true
-}));
+if (process.env.NODE_ENV !== 'production') {
+    app.use(cors({
+        origin: 'http://localhost:5500',
+        credentials: true
+    }));
+}
+
+// Serve frontend
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'index.html'));
+});
+
+app.use('/access', express.static(path.join(__dirname, '..', 'access')));
+
+app.set('trust proxy', 1);
 
 app.use(session({
     secret: process.env.SESSION_SECRET,
@@ -23,19 +34,29 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
         maxAge: 1000 * 60 * 60
     }
 }));
 
 // PostgreSQL connection
-const pool = new Pool({
-    user: process.env.DB_USER,
-    host: process.env.DB_HOST,
-    database: process.env.DB_NAME,
-    password: process.env.DB_PASSWORD,
-    port: process.env.DB_PORT
-});
+const pool = new Pool(
+    process.env.DATABASE_URL
+        ? {
+            connectionString: process.env.DATABASE_URL,
+            ssl: {
+                rejectUnauthorized: false
+            }
+        }
+        : {
+            user: process.env.DB_USER,
+            host: process.env.DB_HOST,
+            database: process.env.DB_NAME,
+            password: process.env.DB_PASSWORD,
+            port: process.env.DB_PORT
+        }
+);
 
 pool.query('SELECT NOW()', (err, result) => {
     if (err) {
@@ -131,8 +152,6 @@ app.post('/play', async (req, res) => {
         
                 score = scoreResult.rows[0];
             } 
-
-        
 
         res.json({
             playerMove: playerMove,
@@ -358,7 +377,6 @@ app.post('/logout', (req, res) => {
     });
 });
 
-
 app.post('/reset-score', async (req, res) => {
     if (!req.session.userId) {
         return res.status(401).json({
@@ -394,7 +412,10 @@ app.post('/reset-score', async (req, res) => {
         });
     }
 });
+
 // Start server
-app.listen(3000, () => {
-    console.log('Server running on port 3000');
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
 });
