@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const session = require('express-session');
 const cors = require('cors');
 const { Pool } = require('pg');
+const PostgreSQLStore = require('connect-pg-simple')(session);
 
 const app = express();
 
@@ -28,18 +29,6 @@ app.use('/access', express.static(path.join(__dirname, '..', 'access')));
 
 app.set('trust proxy', 1);
 
-app.use(session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 1000 * 60 * 60
-    }
-}));
-
 // PostgreSQL connection
 const pool = new Pool(
     process.env.DATABASE_URL
@@ -57,6 +46,25 @@ const pool = new Pool(
             port: process.env.DB_PORT
         }
 );
+
+app.use(session({
+    store: new PostgreSQLStore({
+        pool: pool,
+        tableName: 'session',
+        createTableIfMissing: true
+    }),
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 1000 * 60 * 60 * 12
+    }
+}));
+
+
 
 pool.query('SELECT NOW()', (err, result) => {
     if (err) {
