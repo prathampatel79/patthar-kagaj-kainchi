@@ -7,6 +7,7 @@ const session = require('express-session');
 const cors = require('cors');
 const { Pool } = require('pg');
 const PostgreSQLStore = require('connect-pg-simple')(session);
+const { rateLimit } = require('express-rate-limit');
 
 const app = express();
 
@@ -113,6 +114,28 @@ function getResult(playerMove, computerMove) {
     return result;
 }
 
+
+
+function requireAuth(req, res, next) {
+    if (!req.session.userId) {
+        return res.status(401).json({
+            message: 'Not logged in'
+        });
+    }
+
+    next();
+}
+
+const loginLimiter = rateLimit({
+    windowMs:  1000 * 60 * 15,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        message: 'Too many login attempts. Please try again later.'
+    }
+});
+
 // Home route
 app.get('/', (req, res) => {
     res.send('Rock Paper Scissors Backend is running!');
@@ -217,6 +240,21 @@ app.post('/register', async (req, res) => {
             });
         }
 
+        if (cleanUsername.length < 3 || cleanUsername.length > 50) {
+            return res.status(400).json({
+                message: 'Username must be between 3 and 50 characters'
+            });
+        }
+
+        if (
+            password.length < 8 ||
+            Buffer.byteLength(password, 'utf8') > 72
+        ) {
+            return res.status(400).json({
+                message: 'Password must be at least 8 characters and no more than 72 bytes'
+            });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         client = await pool.connect();
@@ -262,7 +300,7 @@ app.post('/register', async (req, res) => {
 });
 
 // Login route
-app.post('/login', async (req, res) => {
+app.post('/login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
 
@@ -309,15 +347,35 @@ app.post('/login', async (req, res) => {
             });
         }
 
+    req.session.regenerate((error) => {
+        if (error) {
+            console.error('Session regeneration failed:', error);
+
+            return res.status(500).json({
+                message: 'Login failed'
+            });
+        }
+
         req.session.userId = result.rows[0].id;
 
-        res.status(200).json({
-            message: 'Login successful',
-            user: {
-                id: result.rows[0].id,
-                username: result.rows[0].username
+        req.session.save((error) => {
+            if (error) {
+                console.error('Session save failed:', error);
+
+                return res.status(500).json({
+                    message: 'Login failed'
+                });
             }
+
+            res.status(200).json({
+                message: 'Login successful',
+                user: {
+                    id: result.rows[0].id,
+                    username: result.rows[0].username
+                }
+            });
         });
+    });
 
     } catch (error) {
         console.error(error);
@@ -329,13 +387,8 @@ app.post('/login', async (req, res) => {
 });
 
 // Profile route
-app.get('/profile', async (req, res) => {
-    if (!req.session.userId) {
-        return res.status(401).json({
-            message: 'Not logged in'
-        });
-    }
-
+app.get('/profile', requireAuth, async (req, res) => {
+    
     try {
         const result = await pool.query(
             'SELECT id, username FROM users WHERE id = $1',
@@ -377,7 +430,12 @@ app.post('/logout', (req, res) => {
             });
         }
 
-        res.clearCookie('connect.sid');
+        res.clearCookie('connect.sid', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/'
+        });
 
         res.json({
             message: 'Logged out successfully'
@@ -385,13 +443,8 @@ app.post('/logout', (req, res) => {
     });
 });
 
-app.post('/reset-score', async (req, res) => {
-    if (!req.session.userId) {
-        return res.status(401).json({
-            message: 'Please log in to reset your score'
-        });
-    }
-
+app.post('/reset-score', requireAuth, async (req, res) => {
+    
     try {
         const result = await pool.query(
             `UPDATE scores
