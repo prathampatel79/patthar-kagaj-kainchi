@@ -17,7 +17,7 @@ app.use(helmet({
 }));
 
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 if (process.env.NODE_ENV !== 'production') {
     app.use(cors({
@@ -274,7 +274,6 @@ app.post('/play', verifyCsrfIfLoggedIn, async (req, res) => {
 });
 
 
-
 // Registration route
 app.post('/register', verifyOrigin, registerLimiter, async (req, res) => {
     let client = null;
@@ -337,7 +336,11 @@ app.post('/register', verifyOrigin, registerLimiter, async (req, res) => {
 
     } catch (error) {
         if (client) {
-            await client.query('ROLLBACK');
+            try {
+                await client.query('ROLLBACK');
+            } catch (rollbackError) {
+                console.error('Rollback failed:', rollbackError);
+            }
         }
         if (error.code === '23505') {
             return res.status(409).json({
@@ -483,7 +486,7 @@ app.get('/profile', requireAuth, async (req, res) => {
 });
 
 // Logout route
-app.post('/logout', verifyCsrf, (req, res) => {
+app.post('/logout', requireAuth, verifyCsrf, (req, res) => {
     req.session.destroy((error) => {
         if (error) {
             return res.status(500).json({
