@@ -9,8 +9,12 @@ const { Pool } = require('pg');
 const PostgreSQLStore = require('connect-pg-simple')(session);
 const { rateLimit } = require('express-rate-limit');
 const crypto = require('crypto');
+const helmet = require('helmet');
 
 const app = express();
+app.use(helmet({
+    contentSecurityPolicy: false
+}));
 
 // Middleware
 app.use(express.json());
@@ -156,6 +160,22 @@ function verifyCsrfIfLoggedIn(req, res, next) {
     next();
 }
 
+function verifyOrigin(req, res, next) {
+    const allowedOrigins = process.env.NODE_ENV === 'production'
+        ? ['https://patthar-kagaj-kainchi.onrender.com']
+        : ['http://localhost:5500'];
+
+    const origin = req.headers.origin;
+
+    if (!allowedOrigins.includes(origin)) {
+        return res.status(403).json({
+            message: 'Invalid request origin'
+        });
+    }
+
+    next();
+}
+
 const loginLimiter = rateLimit({
     windowMs:  1000 * 60 * 15,
     limit: 10,
@@ -163,6 +183,16 @@ const loginLimiter = rateLimit({
     legacyHeaders: false,
     message: {
         message: 'Too many login attempts. Please try again later.'
+    }
+});
+
+const registerLimiter = rateLimit({
+    windowMs: 1000 * 60 * 60,
+    limit: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        message: 'Too many registration attempts. Please try again later.'
     }
 });
 
@@ -184,10 +214,6 @@ app.get('/csrf-token', (req, res) => {
 });
 
 
-// Home route
-app.get('/', (req, res) => {
-    res.send('Rock Paper Scissors Backend is running!');
-});
 
 // Play route
 app.post('/play', verifyCsrfIfLoggedIn, async (req, res) => {
@@ -247,25 +273,10 @@ app.post('/play', verifyCsrfIfLoggedIn, async (req, res) => {
     }
 });
 
-// Test database route
-app.get('/test-db', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT * FROM users');
 
-        res.json(result.rows);
-
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).json({
-            message: 'Database query failed'
-        });
-    }
-});
 
 // Registration route
-app.post('/register', async (req, res) => {
-
+app.post('/register', verifyOrigin, registerLimiter, async (req, res) => {
     let client = null;
     
     try {
@@ -348,7 +359,7 @@ app.post('/register', async (req, res) => {
 });
 
 // Login route
-app.post('/login', loginLimiter, async (req, res) => {
+app.post('/login', verifyOrigin, loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
 
@@ -491,6 +502,7 @@ app.post('/logout', verifyCsrf, (req, res) => {
     });
 });
 
+//reset-score route
 app.post('/reset-score', requireAuth, verifyCsrf, async (req, res) => {
     
     try {
