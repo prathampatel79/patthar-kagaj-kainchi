@@ -8,6 +8,7 @@ const cors = require('cors');
 const { Pool } = require('pg');
 const PostgreSQLStore = require('connect-pg-simple')(session);
 const { rateLimit } = require('express-rate-limit');
+const crypto = require('crypto');
 
 const app = express();
 
@@ -115,12 +116,41 @@ function getResult(playerMove, computerMove) {
 }
 
 
-
+//middleware
 function requireAuth(req, res, next) {
     if (!req.session.userId) {
         return res.status(401).json({
             message: 'Not logged in'
         });
+    }
+
+    next();
+}
+
+function verifyCsrf(req, res, next) {
+    const csrfToken = req.headers['x-csrf-token'];
+    const sessionToken = req.session.csrfToken;
+
+    if (
+        typeof csrfToken !== 'string' ||
+        typeof sessionToken !== 'string' ||
+        csrfToken.length !== sessionToken.length ||
+        !crypto.timingSafeEqual(
+            Buffer.from(csrfToken),
+            Buffer.from(sessionToken)
+        )
+    ) {
+        return res.status(403).json({
+            message: 'Invalid CSRF token'
+        });
+    }
+
+    next();
+}
+
+function verifyCsrfIfLoggedIn(req, res, next) {
+    if (req.session.userId) {
+        return verifyCsrf(req, res, next);
     }
 
     next();
@@ -136,13 +166,31 @@ const loginLimiter = rateLimit({
     }
 });
 
+
+app.get('/csrf-token', (req, res) => {
+    if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+    }
+
+    req.session.save((error) => {
+        if (error) {
+            return res.status(500).json({
+                message: 'Could not generate CSRF token'
+            });
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ csrfToken: req.session.csrfToken });
+    });
+});
+
+
 // Home route
 app.get('/', (req, res) => {
     res.send('Rock Paper Scissors Backend is running!');
 });
 
 // Play route
-app.post('/play', async (req, res) => {
+app.post('/play', verifyCsrfIfLoggedIn, async (req, res) => {
     const playerMove = req.body.playerMove;
 
     if (
@@ -422,7 +470,7 @@ app.get('/profile', requireAuth, async (req, res) => {
 });
 
 // Logout route
-app.post('/logout', (req, res) => {
+app.post('/logout', verifyCsrf, (req, res) => {
     req.session.destroy((error) => {
         if (error) {
             return res.status(500).json({
@@ -443,7 +491,7 @@ app.post('/logout', (req, res) => {
     });
 });
 
-app.post('/reset-score', requireAuth, async (req, res) => {
+app.post('/reset-score', requireAuth, verifyCsrf, async (req, res) => {
     
     try {
         const result = await pool.query(
