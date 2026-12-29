@@ -2,6 +2,23 @@ const API_BASE_URL = window.location.port === '5500'
     ? 'http://localhost:3000'
     : '';
 
+let csrfToken = null;
+
+
+async function getCsrfToken() {
+    const response = await fetch(`${API_BASE_URL}/csrf-token`, {
+        credentials: 'include'
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to get CSRF token');
+    }
+
+    const data = await response.json();
+
+    csrfToken = data.csrfToken;
+    console.log('CSRF token received:', Boolean(csrfToken));
+}
 
 async function playGame(playerMove) {
   try{
@@ -9,7 +26,8 @@ async function playGame(playerMove) {
       method: 'POST',
       credentials: 'include',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
       },
       body: JSON.stringify({
         playerMove: playerMove
@@ -140,9 +158,11 @@ loginForm.addEventListener('submit', async (event) => {
     const loginMessage = document.querySelector('#login-message');
 
     if (response.ok) {
+      await getCsrfToken();
       loginMessage.className = 'success-message';
       loginMessage.textContent = data.message;
       loginForm.reset();
+      document.querySelector('#logout-message').textContent = '';
     }
     else {
       loginMessage.className = 'error-message';
@@ -163,7 +183,10 @@ logoutButton.addEventListener('click', async () => {
   try {
     const response = await fetch(`${API_BASE_URL}/logout`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: 'include',
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
     });
 
     const data = await response.json();
@@ -177,6 +200,7 @@ logoutButton.addEventListener('click', async () => {
         const loginMessage = document.querySelector('#login-message');
         loginMessage.textContent = '';
         loginMessage.className = '';
+        csrfToken = null;
     } else {
         logoutMessage.className = 'error-message';
         logoutMessage.textContent = data.message;
@@ -216,7 +240,10 @@ async function resetScore() {
   try {
     const response = await fetch(`${API_BASE_URL}/reset-score`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: 'include',
+      headers: {
+        'X-CSRF-Token': csrfToken
+      }
     });
 
     const data = await response.json();
@@ -241,11 +268,15 @@ async function checkLoginStatus() {
 
         const data = await response.json();
 
+        console.log('Profile status:', response.status, data);
+
         const logoutButton = document.querySelector('#logout-button');
         const userInfo = document.querySelector('#user-info');
         const authContainer = document.querySelector('.auth-container');
 
         if (response.ok) {
+          await getCsrfToken();
+
           logoutButton.style.display = 'block';
           userInfo.className = 'success-message';
           userInfo.textContent = `${data.message} — ${data.user.username}`;
