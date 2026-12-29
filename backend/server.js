@@ -465,6 +465,8 @@ app.get('/profile', requireAuth, async (req, res) => {
             });
         }
 
+        res.set('Cache-Control', 'no-store');
+
         res.json({
             message: 'You are logged in',
             user: result.rows[0],
