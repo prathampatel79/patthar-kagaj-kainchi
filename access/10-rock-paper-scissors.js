@@ -119,6 +119,8 @@ registerForm.addEventListener('submit', async (event) => {
 
     const authMessage = document.getElementById('auth-message');
 
+    clearTimeout(authMessage.timer);
+
     if (response.ok) {
       authMessage.textContent = data.message;
       authMessage.style.color = 'green';
@@ -127,6 +129,11 @@ registerForm.addEventListener('submit', async (event) => {
       authMessage.textContent = data.message;
       authMessage.style.color = 'red';
     }
+
+    authMessage.timer = setTimeout(() => {
+      authMessage.textContent = '';
+      authMessage.style.color = '';
+    }, 5000);
 
   } catch (error) {
     console.error('Registration failed:' ,error)
@@ -156,6 +163,8 @@ loginForm.addEventListener('submit', async (event) => {
 
     const loginMessage = document.querySelector('#login-message');
 
+    clearTimeout(loginMessage.timer);
+
     if (response.ok) {
       await getCsrfToken();
       loginMessage.className = 'success-message';
@@ -168,6 +177,11 @@ loginForm.addEventListener('submit', async (event) => {
       loginMessage.textContent = data.message;
     }
 
+    loginMessage.timer = setTimeout(() => {
+      loginMessage.textContent = '';
+      loginMessage.className = '';
+    }, 5000);
+
     await checkLoginStatus();
 
   } catch (error) {
@@ -178,7 +192,16 @@ loginForm.addEventListener('submit', async (event) => {
 
 const logoutButton = document.querySelector('#logout-button');
 
-logoutButton.addEventListener('click', async () => {
+logoutButton.addEventListener('click', () => {
+  showConfirmation(
+    'Logout',
+    'Are you sure you want to log out?',
+    logout
+  )
+});
+
+
+async function logout() {
   try {
     const response = await fetch(`${API_BASE_URL}/logout`, {
       method: 'POST',
@@ -192,6 +215,8 @@ logoutButton.addEventListener('click', async () => {
 
     const logoutMessage = document.querySelector('#logout-message');
 
+    clearTimeout(logoutMessage.timer);
+
     if (response.ok) {
         logoutMessage.className = 'success-message';
         logoutMessage.textContent = data.message;
@@ -199,18 +224,25 @@ logoutButton.addEventListener('click', async () => {
         const loginMessage = document.querySelector('#login-message');
         loginMessage.textContent = '';
         loginMessage.className = '';
+
         csrfToken = null;
     } else {
         logoutMessage.className = 'error-message';
         logoutMessage.textContent = data.message;
     }
 
+    logoutMessage.timer = setTimeout(() => {
+      logoutMessage.textContent = '';
+      logoutMessage.className = '';
+    }, 5000);
+
     await checkLoginStatus();
 
   } catch (error) {
     console.error('Logout failed:', error)
-  }
-});
+  }  
+}
+
 
 const registerSection = document.querySelector('#register-section');
 const loginSection = document.querySelector('#login-section');
@@ -221,11 +253,14 @@ const showRegisterButton = document.querySelector('#show-register');
 // Show Login by default
 registerSection.style.display = 'none';
 
+
+//hide register form
 showLoginButton.addEventListener('click', () => {
     registerSection.style.display = 'none';
     loginSection.style.display = 'block';
 });
 
+//hide login form
 showRegisterButton.addEventListener('click', () => {
     loginSection.style.display = 'none';
     registerSection.style.display = 'block';
@@ -233,7 +268,13 @@ showRegisterButton.addEventListener('click', () => {
 
 const resetScoreButton = document.querySelector('#reset-score-button');
 
-resetScoreButton.addEventListener('click', resetScore);
+resetScoreButton.addEventListener('click', () => {
+  showConfirmation(
+    'Reset Score',
+    'Are you sure you want to reset your score? This action cannot be undone.',
+    resetScore
+    );
+});
 
 async function resetScore() {
   try {
@@ -291,6 +332,39 @@ async function checkLoginStatus() {
     } catch (error) {
         console.error('Could not check login status:', error);
     }
+}
+
+
+const confirmationDialog = document.querySelector('#confirmation-dialog');
+const dialogTitle = document.querySelector('#dialog-title');
+const dialogMessage = document.querySelector('#dialog-message');
+const cancelDialogButton = document.querySelector('#cancel-dialog');
+const confirmDialogButton = document.querySelector('#confirm-dialog');
+
+cancelDialogButton.addEventListener('click', () => {
+  confirmationDialog.close();
+});
+
+confirmDialogButton.addEventListener('click', async () => {
+  if (confirmationAction) {
+    const action = confirmationAction;
+    confirmationAction = null;
+
+    confirmationDialog.close();
+
+    await action();
+  }
+});
+
+let confirmationAction = null;
+
+function showConfirmation(title, message, action) {
+  dialogTitle.textContent = title;
+  dialogMessage.textContent = message;
+
+  confirmationAction = action;
+
+  confirmationDialog.showModal();
 }
 
 checkLoginStatus();
