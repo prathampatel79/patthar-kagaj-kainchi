@@ -4,11 +4,9 @@ A full-stack Rock Paper Scissors game built using HTML, CSS, JavaScript, Node.js
 
 Users can register, log in, play the game, track their scores and reset their scores. Guest users can also play without saving their scores.
 
-
 ## Live Demo
 
 [Play Rock Paper Scissors](https://patthar-kagaj-kainchi.onrender.com/)
-
 
 ## Features
 
@@ -20,7 +18,6 @@ Users can register, log in, play the game, track their scores and reset their sc
 - Secure password storage using bcrypt.
 - Session-based authentication.
 - CSRF protection and rate limiting.
-
 
 ## Tech Stack
 
@@ -42,9 +39,9 @@ Users can register, log in, play the game, track their scores and reset their sc
 - CSRF protection
 - Rate limiting
 
-
 ## Project Structure
 
+```text
 patthar-kagaj-kainchi/
 ├── access/
 │   ├── rock-paper-scissors.css
@@ -58,22 +55,71 @@ patthar-kagaj-kainchi/
 │   └── server.js
 ├── index.html
 └── README.md
-
-
+```
 
 ## Installation
 
 1. Clone the repository:
 
-   bash:
+   ```bash
    git clone https://github.com/prathampatel79/patthar-kagaj-kainchi.git
+   ```
 
 2. Navigate to the backend directory:
 
-   bash:
+   ```bash
    cd patthar-kagaj-kainchi/backend
+   ```
 
- 3. Install dependencies:
+3. Install dependencies:
 
-   bash:
-   npm install  
+   ```bash
+   npm install
+   ```
+
+## Environment Variables
+
+Create a `.env` file inside the `backend` directory.
+
+Configure the following variables:
+
+```env
+NODE_ENV=development
+PORT=3000
+
+DB_USER=your_database_username
+DB_HOST=localhost
+DB_NAME=your_database_name
+DB_PASSWORD=your_database_password
+DB_PORT=5432
+
+SESSION_SECRET=your_session_secret
+```
+
+Alternatively, you can use `DATABASE_URL` instead of the individual `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, and `DB_PORT` variables.
+
+Never commit your actual `.env` file or credentials to GitHub.
+
+## Database Setup
+
+Make sure PostgreSQL is installed and running, and create the database specified in your `.env` file.
+
+Run the database migrations:
+
+```bash
+npm run migrate
+```
+
+## Running the Application
+
+Start the backend server:
+
+```bash
+npm start
+```
+
+Open the application at:
+
+```text
+http://localhost:3000
+```
