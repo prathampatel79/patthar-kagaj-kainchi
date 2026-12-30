@@ -17,7 +17,6 @@ async function getCsrfToken() {
     const data = await response.json();
 
     csrfToken = data.csrfToken;
-    console.log('CSRF token received:', Boolean(csrfToken));
 }
 
 async function playGame(playerMove) {
